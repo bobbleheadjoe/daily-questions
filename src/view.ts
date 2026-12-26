@@ -4,6 +4,7 @@ import { drawChart } from "./chart";
 import { capitalize } from "./questions";
 import { RANGES, RangeId, buildSeries, daysBetween, fmt, fmtAvg, previousWindow, rangeWindow, streak, windowAverage } from "./scores";
 import { AllScores, today } from "./store";
+import { later } from "./later";
 
 export const VIEW_TYPE = "daily-questions-review";
 export const ICON = "gauge";
@@ -103,20 +104,22 @@ export class ReviewView extends ItemView {
 		for (const r of RANGES) {
 			const b = seg.createEl("button", { text: r.label, cls: "dq-seg-btn", attr: { role: "tab", "aria-selected": String(r.id === range) } });
 			if (r.id === range) b.addClass("is-active");
-			b.addEventListener("click", async () => {
-				if (this.plugin.settings.range === r.id) return;
-				this.plugin.settings.range = r.id;
-				await this.plugin.saveSettings();
-				this.animateNext = true;
-				this.render();
-				(this.contentEl.querySelector(`.dq-seg-btn.is-active`) as HTMLElement | null)?.focus();
+			b.addEventListener("click", () => {
+				later(async () => {
+					if (this.plugin.settings.range === r.id) return;
+					this.plugin.settings.range = r.id;
+					await this.plugin.saveSettings();
+					this.animateNext = true;
+					this.render();
+					this.contentEl.querySelector<HTMLElement>(`.dq-seg-btn.is-active`)?.focus();
+				});
 			});
 		}
 		const todayDone = questions.length > 0 && questions.every((q) => data.byKey.get(q.key)?.has(now));
 		const ask = controls.createEl("button", { cls: "mod-cta dq-ask-btn" });
 		setIcon(ask.createSpan("dq-btn-icon"), todayDone ? "pencil" : ICON);
 		ask.createSpan({ text: todayDone ? "Edit today" : "Answer today" });
-		ask.addEventListener("click", () => this.plugin.ask());
+		ask.addEventListener("click", () => void this.plugin.ask());
 
 		if (!questions.length) {
 			const empty = root.createDiv("dq-empty-state");
@@ -221,7 +224,7 @@ export class ReviewView extends ItemView {
 		const w = Math.floor(host.clientWidth);
 		if (!w) return;
 		this.lastWidths.set(host, w);
-		const series = buildSeries(this.data.byKey.get(c.key) ?? new Map(), this.range(), today());
+		const series = buildSeries(this.data.byKey.get(c.key) ?? new Map<string, number>(), this.range(), today());
 		drawChart(host, series, w, this.animateNext);
 	}
 }

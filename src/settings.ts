@@ -3,6 +3,7 @@ import type DailyQuestionsPlugin from "../main";
 import { GOLDSMITH, Question, cleanText, cloneQuestions, keyProblem, questionsFromTemplate, suggestKey } from "./questions";
 import { RangeId } from "./scores";
 import { templateFile } from "./dates";
+import { later } from "./later";
 
 export interface Settings {
 	/** Null until the first run has picked the starting questions. */
@@ -39,16 +40,18 @@ export class DQSettingTab extends PluginSettingTab {
 		this.plugin.settings.questions = next;
 		await this.save();
 		this.display();
-		const frag = document.createDocumentFragment();
+		const frag = createFragment();
 		frag.appendText(message + " ");
 		const undo = frag.createEl("a", { text: "Undo", href: "#" });
 		const n = new Notice(frag, 8000);
-		undo.addEventListener("click", async (e) => {
+		undo.addEventListener("click", (e) => {
 			e.preventDefault();
-			this.plugin.settings.questions = before;
-			await this.save();
-			this.display();
-			n.hide();
+			later(async () => {
+				this.plugin.settings.questions = before;
+				await this.save();
+				this.display();
+				n.hide();
+			});
 		});
 	}
 
@@ -71,14 +74,16 @@ export class DQSettingTab extends PluginSettingTab {
 		const addBtn = add.createEl("button", { cls: "mod-cta" });
 		setIcon(addBtn.createSpan("dq-btn-icon"), "plus");
 		addBtn.createSpan({ text: "Add a question" });
-		addBtn.addEventListener("click", async () => {
-			const q: Question = { text: "", key: "" };
-			this.autoKey.add(q);
-			this.list.push(q);
-			await this.save();
-			this.display();
-			const inputs = this.containerEl.querySelectorAll<HTMLInputElement>(".dq-qrow-text");
-			inputs[inputs.length - 1]?.focus();
+		addBtn.addEventListener("click", () => {
+			later(async () => {
+				const q: Question = { text: "", key: "" };
+				this.autoKey.add(q);
+				this.list.push(q);
+				await this.save();
+				this.display();
+				const inputs = this.containerEl.querySelectorAll<HTMLInputElement>(".dq-qrow-text");
+				inputs[inputs.length - 1]?.focus();
+			});
 		});
 
 		new Setting(el)
@@ -172,14 +177,14 @@ export class DQSettingTab extends PluginSettingTab {
 		});
 
 		const actions = row.createDiv("dq-qrow-actions");
-		const btn = (icon: string, label: string, disabled: boolean, fn: () => void) => {
+		const btn = (icon: string, label: string, disabled: boolean, fn: () => void | Promise<void>) => {
 			const b = actions.createEl("button", { cls: "clickable-icon dq-qrow-btn", attr: { "aria-label": label } });
 			setIcon(b, icon);
 			if (disabled) {
 				b.disabled = true;
 				b.addClass("is-disabled");
 			}
-			b.addEventListener("click", fn);
+			b.addEventListener("click", () => void fn());
 		};
 		const move = async (to: number) => {
 			const l = this.list;
@@ -197,16 +202,18 @@ export class DQSettingTab extends PluginSettingTab {
 			this.list.splice(i, 1);
 			await this.save();
 			this.display();
-			const frag = document.createDocumentFragment();
+			const frag = createFragment();
 			frag.appendText(`Removed “${cleanText(q.text) || "question"}”. Its scores stay in your notes. `);
 			const undo = frag.createEl("a", { text: "Undo", href: "#" });
 			const n = new Notice(frag, 8000);
-			undo.addEventListener("click", async (e) => {
+			undo.addEventListener("click", (e) => {
 				e.preventDefault();
-				this.plugin.settings.questions = before;
-				await this.save();
-				this.display();
-				n.hide();
+				later(async () => {
+					this.plugin.settings.questions = before;
+					await this.save();
+					this.display();
+					n.hide();
+				});
 			});
 		});
 	}

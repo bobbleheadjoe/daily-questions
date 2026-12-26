@@ -50,7 +50,7 @@ export interface FrontmatterEntry {
  * Templates often hold things like `{{date}}` that aren't valid YAML, so this doesn't parse YAML.
  */
 export function frontmatterEntries(text: string): FrontmatterEntry[] {
-	const lines = text.replace(/^﻿/, "").split(/\r?\n/);
+	const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
 	if (lines[0]?.trim() !== "---") return [];
 	const out: FrontmatterEntry[] = [];
 	for (let i = 1; i < lines.length; i++) {

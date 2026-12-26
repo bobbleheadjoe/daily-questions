@@ -1,4 +1,5 @@
-import { App, TFile, TFolder, moment, normalizePath } from "obsidian";
+import { App, Events, TFile, TFolder, normalizePath } from "obsidian";
+import { moment } from "./moment";
 import { DailyConfig, dailyConfig, dayOfPath, fillTemplate, notePath, templateFile } from "./dates";
 import { Question } from "./questions";
 import { dayKey, toScore } from "./scores";
@@ -103,7 +104,7 @@ export class Store {
 			const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
 			const k = matchKey(fm, key);
 			if (!k) continue;
-			const v = fm?.[k];
+			const v: unknown = fm?.[k];
 			if (v === null || v === undefined || v === "") continue;
 			if (toScore(v) === null) return false;
 		}
@@ -136,14 +137,15 @@ export class Store {
 
 	/** Templater runs on new notes a moment after they're made (when that's turned on); this waits for it. */
 	private templaterOnCreate(): boolean {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		const anyApp = this.app as any;
+		const anyApp = this.app as App & {
+			plugins?: { getPlugin?(id: string): { settings?: { trigger_on_file_creation?: unknown } } | null | undefined };
+		};
 		const tp = anyApp.plugins?.getPlugin?.("templater-obsidian");
 		if (!tp) return false;
 		if (tp.settings?.trigger_on_file_creation) return true;
 		try {
 			// Templater 2.x keeps this switch in the vault's local storage.
-			const local = anyApp.loadLocalStorage?.("templater-local-settings");
+			const local = anyApp.loadLocalStorage?.("templater-local-settings") as { trigger_on_file_creation?: unknown; on_file_creation?: unknown } | null;
 			return !!(local?.trigger_on_file_creation ?? local?.on_file_creation);
 		} catch {
 			return false;
@@ -157,8 +159,8 @@ export class Store {
 		if (left <= 0) return;
 		await new Promise<void>((resolve) => {
 			const ws = this.app.workspace;
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const ref = (ws as any).on("templater:all-templates-executed", () => done());
+			// Templater's own event, which the Workspace's typed events don't list.
+			const ref = (ws as Events).on("templater:all-templates-executed", () => done());
 			const timer = window.setTimeout(() => done(), left);
 			const done = () => {
 				window.clearTimeout(timer);
@@ -191,7 +193,7 @@ export class Store {
 			if (value === null && !this.noteFor(day)) return null;
 			const res = await this.ensureNote(day);
 			await this.settle(res.file.path);
-			await this.app.fileManager.processFrontMatter(res.file, (fm) => {
+			await this.app.fileManager.processFrontMatter(res.file, (fm: Record<string, unknown>) => {
 				const k = matchKey(fm, key) ?? key;
 				if (value === null) delete fm[k];
 				else fm[k] = value;
@@ -219,7 +221,7 @@ export class Store {
 		const text = await this.app.vault.read(f);
 		const off = Object.entries(scores).some(([k, v]) => !new RegExp(`^${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*:\\s*["']?${v}["']?\\s*$`, "mi").test(text));
 		if (!off) return;
-		await this.app.fileManager.processFrontMatter(f, (fm) => {
+		await this.app.fileManager.processFrontMatter(f, (fm: Record<string, unknown>) => {
 			for (const [key, v] of Object.entries(scores)) fm[matchKey(fm, key) ?? key] = v;
 		});
 	}

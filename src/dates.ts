@@ -1,6 +1,8 @@
-import { App, TFile, moment } from "obsidian";
+import { App, TFile } from "obsidian";
+import { moment } from "./moment";
+import type { Moment } from "./moment";
 
-export type Moment = ReturnType<typeof moment>;
+export type { Moment };
 
 export interface DailyConfig {
 	folder: string;
@@ -12,6 +14,41 @@ export interface DailyConfig {
 }
 
 export const DEFAULT_FORMAT = "YYYY-MM-DD";
+
+/** A period's settings in Periodic Notes. */
+interface PeriodSettings {
+	enabled?: boolean;
+	folder?: unknown;
+	format?: unknown;
+	template?: unknown;
+	templatePath?: unknown;
+}
+
+/** The core Daily notes plugin, as Obsidian keeps it. */
+interface CoreDailyNotes {
+	enabled?: boolean;
+	instance?: { options?: { folder?: unknown; format?: unknown; template?: unknown } };
+}
+
+/** The parts of Obsidian outside its public API that hold the daily note settings. */
+interface AppInternals {
+	plugins?: {
+		getPlugin?(id: string):
+			| {
+					settings?: {
+						calendarSets?: unknown;
+						activeCalendarSet?: string;
+						daily?: PeriodSettings;
+					};
+			  }
+			| null
+			| undefined;
+	};
+	internalPlugins?: {
+		getPluginById?(id: string): CoreDailyNotes | null | undefined;
+		plugins?: Record<string, CoreDailyNotes | undefined>;
+	};
+}
 
 function normFolder(folder: unknown): string {
 	return typeof folder === "string" ? folder.trim().replace(/^\/+|\/+$/g, "") : "";
@@ -26,14 +63,14 @@ function str(v: unknown): string {
  * (From Year-End Review's getDailyConfig, extended with the template and Periodic Notes 1.0's calendar sets.)
  */
 export function getDailyConfig(app: App): DailyConfig | null {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const anyApp = app as any;
+	const anyApp = app as App & AppInternals;
 	const periodic = anyApp.plugins?.getPlugin?.("periodic-notes");
 	const ps = periodic?.settings;
 	if (periodic && ps) {
 		// Periodic Notes 1.0 beta keeps its settings in "calendar sets".
 		if (Array.isArray(ps.calendarSets)) {
-			const set = ps.calendarSets.find((s: { id?: string }) => s?.id === ps.activeCalendarSet) ?? ps.calendarSets[0];
+			const sets = ps.calendarSets as ({ id?: string; day?: PeriodSettings } | null | undefined)[];
+			const set = sets.find((s) => s?.id === ps.activeCalendarSet) ?? sets[0];
 			const day = set?.day;
 			if (day && day.enabled !== false) {
 				return { folder: normFolder(day.folder), format: str(day.format) || DEFAULT_FORMAT, template: str(day.templatePath ?? day.template), source: "periodic-notes" };
@@ -99,9 +136,9 @@ export function fillTemplate(content: string, date: Moment, format: string, now:
 		.replace(/{{\s*date\s*}}/gi, title)
 		.replace(/{{\s*time\s*}}/gi, now.format("HH:mm"))
 		.replace(/{{\s*title\s*}}/gi, title)
-		.replace(/{{\s*(date|time)\s*(([+-]\d+)([yqmwdhs]))?\s*(:.+?)?}}/gi, (_all, _which, calc, delta, unit, custom) => {
+		.replace(/{{\s*(date|time)\s*(([+-]\d+)([yqmwdhs]))?\s*(:.+?)?}}/gi, (_all: string, _which: string, calc?: string, delta?: string, unit?: string, custom?: string) => {
 			const d = date.clone().set({ hour: now.get("hour"), minute: now.get("minute"), second: now.get("second") });
-			if (calc) d.add(parseInt(delta, 10), unit);
+			if (calc && delta && unit) d.add(parseInt(delta, 10), unit);
 			return custom ? d.format(custom.substring(1).trim()) : d.format(fmt);
 		})
 		.replace(/{{\s*yesterday\s*}}/gi, date.clone().subtract(1, "day").format(fmt))

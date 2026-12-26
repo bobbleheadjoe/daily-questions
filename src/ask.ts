@@ -1,4 +1,5 @@
-import { App, Modal, Notice, TFile, moment, setIcon } from "obsidian";
+import { App, Modal, Notice, TFile, setIcon } from "obsidian";
+import { moment } from "./moment";
 import type DailyQuestionsPlugin from "../main";
 import { Question, capitalize, cleanText } from "./questions";
 import { addDays, daysBetween, fmt } from "./scores";
@@ -123,8 +124,9 @@ export class AskModal extends Modal {
 		this.scope.register([], "ArrowRight", () => (this.next(), false));
 		this.scope.register([], "ArrowLeft", () => (this.back(), false));
 		this.scope.register([], "Enter", () => {
-			const a = document.activeElement;
-			if (a instanceof HTMLButtonElement || a instanceof HTMLAnchorElement) return true;
+			const a = activeDocument.activeElement;
+			// An HTML button or link (their tag names are upper case, whichever window they're in).
+			if (a && (a.tagName === "BUTTON" || a.tagName === "A")) return true;
 			if (this.screen === "question") this.next();
 			return false;
 		});
@@ -140,7 +142,7 @@ export class AskModal extends Modal {
 			(el) => el.getAttribute("tabindex") !== "-1" && !(el as HTMLButtonElement).disabled && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden",
 		);
 		if (!all.length) return;
-		const at = all.indexOf(document.activeElement as HTMLElement);
+		const at = all.indexOf(activeDocument.activeElement as HTMLElement);
 		const next = at < 0 ? (dir > 0 ? 0 : all.length - 1) : (at + dir + all.length) % all.length;
 		all[next].focus();
 	}
