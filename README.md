@@ -76,8 +76,8 @@ Everything stays in your vault. Daily Questions doesn't connect to the internet.
 
 ## Install
 
-1. Download `daily-questions-0.1.0.zip`.
-2. Unzip it into your vault's `.obsidian/plugins/` folder, so you end up with `.obsidian/plugins/daily-questions/`.
+1. Download `main.js`, `manifest.json` and `styles.css` from the latest release.
+2. Put the three files in a new folder in your vault at `.obsidian/plugins/daily-questions/`.
 3. Turn on **Daily Questions** in Settings → Community plugins.
 
 ## About
