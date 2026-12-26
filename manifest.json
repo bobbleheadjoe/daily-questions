@@ -1,8 +1,8 @@
 {
 	"id": "daily-questions",
 	"name": "Daily Questions",
-	"version": "0.1.1",
-	"minAppVersion": "1.4.0",
+	"version": "0.1.2",
+	"minAppVersion": "1.7.2",
 	"description": "Marshall Goldsmith's Daily Questions: each day, rate your effort from 1 to 10 on the things that matter. Scores are saved as properties in your daily note, with charts to review them.",
 	"author": "Mike Schmitz",
 	"authorUrl": "https://practicalpkm.com",

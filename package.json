@@ -1,6 +1,6 @@
 {
 	"name": "daily-questions",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Marshall Goldsmith's Daily Questions in Obsidian: rate your effort from 1 to 10 each day, saved as properties in your daily note, with charts of how you're doing.",
 	"main": "main.js",
 	"scripts": {
