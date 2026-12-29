@@ -80,7 +80,27 @@
 }
 
 .dq-ask .dq-dot {
-	all: unset;
+	/* A bare button: every style Obsidian and the browser give a button, switched off one by one. */
+	appearance: none;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	outline: none;
+	margin: 0;
+	height: auto;
+	font: inherit;
+	color: inherit;
+	letter-spacing: inherit;
+	word-spacing: inherit;
+	text-align: inherit;
+	text-indent: inherit;
+	text-rendering: inherit;
+	text-shadow: inherit;
+	text-transform: inherit;
+	white-space: inherit;
+	transition: none;
+	justify-content: normal;
 	box-sizing: content-box;
 	cursor: pointer;
 	padding: 6px 4px;
